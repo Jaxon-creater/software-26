@@ -1,0 +1,52 @@
+name: Campus CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21", cache: maven}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: apps/web/package-lock.json}
+      - run: ./mvnw -B verify
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - run: npm test && npm run build
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-reports
+          path: apps/*/target/surefire-reports/
+  postgres-and-browser:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: apps/web/package-lock.json}
+      - run: python3 scripts/generate_env.py --output .env.ci --demo --stack campus-ci
+      - run: ENV_FILE=.env.ci bash infra/scripts/deploy.sh ci-${{ github.sha }} --build
+      - run: SMOKE_BASE_URL=http://127.0.0.1:18080 python3 scripts/smoke.py
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: E2E_BASE_URL=http://127.0.0.1:18080 npm run test:e2e
+        working-directory: apps/web
+      - run: docker compose --env-file .env.ci -f infra/compose.yaml -p campus-ci logs --no-color
+        if: failure()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-reports
+          path: |
+            .run/smoke-report.json
+            apps/web/playwright-report/
+            apps/web/test-results/
+      - run: docker compose --env-file .env.ci -f infra/compose.yaml -p campus-ci down -v
+        if: always()

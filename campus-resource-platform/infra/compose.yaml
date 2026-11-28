@@ -1,0 +1,108 @@
+name: ${STACK_NAME:-campus}
+x-env: &common-env
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-prod}
+  SERVER_ADDRESS: 0.0.0.0
+  PORT: 8080
+  MIGRATION_ENABLED: "false"
+  CAMPUS_JWT_SECRET: ${CAMPUS_JWT_SECRET:?请生成环境密钥}
+  CAMPUS_CHECKIN_SECRET: ${CAMPUS_CHECKIN_SECRET:?请生成签到密钥}
+  SERVICE_TOKEN_D: ${SERVICE_TOKEN_D:?请生成服务密钥}
+  SERVICE_TOKEN_M1: ${SERVICE_TOKEN_M1:?请生成服务密钥}
+  SERVICE_TOKEN_M2: ${SERVICE_TOKEN_M2:?请生成服务密钥}
+  SERVICE_TOKEN_M3: ${SERVICE_TOKEN_M3:?请生成服务密钥}
+  SERVICE_URL_D: http://d:8080
+  SERVICE_URL_M1: http://m1:8080
+  SERVICE_URL_M2: http://m2:8080
+  SERVICE_URL_M3: http://m3:8080
+  DEMO_SEED: ${DEMO_SEED:-false}
+  DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+  BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
+  BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+  BUILD_VERSION: ${RELEASE_VERSION:-local}
+  BUILD_SHA: ${BUILD_SHA:-local}
+  MAIL_ENABLED: ${MAIL_ENABLED:-false}
+  SMTP_HOST: ${SMTP_HOST:-localhost}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_AUTH: ${SMTP_AUTH:-true}
+  SMTP_TLS: ${SMTP_TLS:-true}
+  MAIL_FROM: ${MAIL_FROM:-campus@example.test}
+x-backend: &backend
+  restart: unless-stopped
+  mem_limit: 512m
+  healthcheck:
+    test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请配置数据库管理密码}
+      DB_PASSWORD_D: ${DB_PASSWORD_D:?}
+      DB_PASSWORD_M1: ${DB_PASSWORD_M1:?}
+      DB_PASSWORD_M2: ${DB_PASSWORD_M2:?}
+      DB_PASSWORD_M3: ${DB_PASSWORD_M3:?}
+      MIGRATOR_PASSWORD_D: ${MIGRATOR_PASSWORD_D:?}
+      MIGRATOR_PASSWORD_M1: ${MIGRATOR_PASSWORD_M1:?}
+      MIGRATOR_PASSWORD_M2: ${MIGRATOR_PASSWORD_M2:?}
+      MIGRATOR_PASSWORD_M3: ${MIGRATOR_PASSWORD_M3:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-campus.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  d:
+    <<: *backend
+    image: ${IMAGE_PREFIX:-campus}/common-d:${RELEASE_VERSION:-local}
+    build: {context: .., dockerfile: infra/Dockerfile.backend, args: {SERVICE: common-d}}
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://db:5432/campus_d
+      DB_USER: campus_d_app
+      DB_PASSWORD: ${DB_PASSWORD_D}
+  m1:
+    <<: *backend
+    image: ${IMAGE_PREFIX:-campus}/m1-reservation:${RELEASE_VERSION:-local}
+    build: {context: .., dockerfile: infra/Dockerfile.backend, args: {SERVICE: m1-reservation}}
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://db:5432/campus_m1
+      DB_USER: campus_m1_app
+      DB_PASSWORD: ${DB_PASSWORD_M1}
+  m2:
+    <<: *backend
+    image: ${IMAGE_PREFIX:-campus}/m2-room-approval:${RELEASE_VERSION:-local}
+    build: {context: .., dockerfile: infra/Dockerfile.backend, args: {SERVICE: m2-room-approval}}
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://db:5432/campus_m2
+      DB_USER: campus_m2_app
+      DB_PASSWORD: ${DB_PASSWORD_M2}
+  m3:
+    <<: *backend
+    image: ${IMAGE_PREFIX:-campus}/m3-repair:${RELEASE_VERSION:-local}
+    build: {context: .., dockerfile: infra/Dockerfile.backend, args: {SERVICE: m3-repair}}
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://db:5432/campus_m3
+      DB_USER: campus_m3_app
+      DB_PASSWORD: ${DB_PASSWORD_M3}
+  web:
+    image: ${IMAGE_PREFIX:-campus}/web:${RELEASE_VERSION:-local}
+    build: {context: .., dockerfile: infra/Dockerfile.web, args: {VITE_DEMO_MODE: "false"}}
+    restart: unless-stopped
+    ports: ["${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-18080}:8080"]
+    depends_on: [d, m1, m2, m3]
+volumes:
+  postgres-data:

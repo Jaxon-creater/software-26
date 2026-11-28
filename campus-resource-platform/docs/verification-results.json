@@ -1,0 +1,99 @@
+{
+  "backend": [
+    {
+      "suite": "com.campus.d.IdentityIntegrationTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.m3.RepairIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.m2.ApprovalIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.m1.ReservationIntegrationTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.campus.m1.MigrationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "httpSmoke": {
+    "time": "2026-11-05T12:01:33.638346+00:00",
+    "passed": 25,
+    "checks": [
+      "七类角色真实登录",
+      "匿名访问被拒绝",
+      "学生不能读取用户管理列表",
+      "院系自管空间隔离",
+      "真实并发预约仅一人成功",
+      "不能取消他人预约",
+      "取消释放座位",
+      "五小时预约被拒绝",
+      "M2 经两级审批真实占用 M1",
+      "M3 开始维修通过 HTTP 下架全部座位",
+      "完工待验收时继续下架 1",
+      "只结束一个工单不会错误恢复",
+      "完工待验收时继续下架 2",
+      "全部维修验收后非占用时段恢复",
+      "维修解除仍保留整室占用",
+      "撤销整室申请后恢复对应时段",
+      "状态来源包含 M1/M2/M3",
+      "管理员创建教室和座位",
+      "在用教室禁止直接改配置",
+      "停用资源保留历史且不可预约",
+      "自定义角色权限生效",
+      "角色修改后旧令牌失效",
+      "业务服务同步拒绝失效令牌",
+      "持久通知与审计实际写回公共层",
+      "退出后令牌不可继续使用"
+    ]
+  },
+  "mutation": {
+    "mutation": "预约上限 max 临时改为 max+1",
+    "expectedTest": "ReservationIntegrationTest#validatesHourLimitAndAlignment",
+    "brokenTestFailed": true,
+    "restoredTestPassed": true,
+    "originalSourceSha256": "6e9a775bc3539becb007626a12fd3e2b33f416e9296655b8181fabc8c7101690",
+    "restoredSourceSha256": "6e9a775bc3539becb007626a12fd3e2b33f416e9296655b8181fabc8c7101690"
+  },
+  "limitations": [
+    "本轮数据库验证为 H2 模式",
+    "本机无 Docker，PostgreSQL/Compose/华为云尚未实机验收",
+    "外部真实 SMTP 尚未配置发送"
+  ],
+  "frontend": {
+    "unitTests": 4,
+    "typecheck": "passed",
+    "productionBuild": "passed",
+    "format": "passed"
+  },
+  "browser": {
+    "passed": 4,
+    "failed": 0,
+    "checks": [
+      "学生预约与取消",
+      "管理员业务/管理页面",
+      "报修提交与取消",
+      "390x844 手机布局"
+    ]
+  }
+}
