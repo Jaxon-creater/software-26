@@ -10,6 +10,7 @@ public class ReservationJobs {
   public ReservationJobs(ReservationService service) {
     this.service = service;
   }
+  
 
   @Scheduled(
       initialDelayString = "${campus.initial-delay:5000}",

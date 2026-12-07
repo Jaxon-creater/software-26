@@ -64,6 +64,7 @@ public class ReservationService {
         400,
         "单次预约不能超过 " + max + " 小时");
   }
+  
 
   public void validateRoom(
       DirectoryClient.Room room, Instant start, Instant end, String department) {
