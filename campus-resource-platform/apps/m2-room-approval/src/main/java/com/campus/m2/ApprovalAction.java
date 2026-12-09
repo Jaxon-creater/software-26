@@ -25,4 +25,5 @@ public class ApprovalAction {
 
   @Column(name = "created_at")
   public Instant createdAt;
+  
 }
