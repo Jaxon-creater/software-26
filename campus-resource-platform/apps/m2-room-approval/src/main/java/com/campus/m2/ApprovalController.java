@@ -35,6 +35,7 @@ public class ApprovalController {
         .filter(a -> service.visible(a, u))
         .sorted(Comparator.comparing((RoomApplication a) -> a.createdAt).reversed())
         .toList();
+
   }
 
   public record Decision(boolean approve, @NotBlank @Size(max = 240) String comment) {}
@@ -47,6 +48,7 @@ public class ApprovalController {
   @PostMapping("/api/m2/applications/{id}/cancel")
   public RoomApplication cancel(@PathVariable String id) {
     return service.cancel(id);
+    
   }
 
   @GetMapping("/api/m2/applications/{id}/actions")
@@ -64,4 +66,5 @@ public class ApprovalController {
     service.impacted(id, body.getOrDefault("reason", "教室受维修影响"));
     return Map.of("ok", true);
   }
+  
 }

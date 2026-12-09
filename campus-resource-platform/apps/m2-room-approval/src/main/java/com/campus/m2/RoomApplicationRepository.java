@@ -7,4 +7,5 @@ public interface RoomApplicationRepository extends JpaRepository<RoomApplication
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select x from RoomApplication x where x.id=:id")
   java.util.Optional<RoomApplication> locked(String id);
+  
 }

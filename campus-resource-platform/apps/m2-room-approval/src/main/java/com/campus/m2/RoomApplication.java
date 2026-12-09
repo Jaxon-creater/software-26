@@ -11,6 +11,7 @@ public class RoomApplication {
   @Column(name = "applicant_id")
   public long applicantId;
 
+
   @Column(name = "applicant_name")
   public String applicantName;
 
@@ -58,4 +59,5 @@ public class RoomApplication {
 
   @Column(name = "last_error")
   public String lastError;
+  
 }
