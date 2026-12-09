@@ -3,7 +3,8 @@ WORKDIR /workspace
 COPY . .
 ARG SERVICE
 # RUN ./mvnw -B -q -pl apps/${SERVICE} -am -DskipTests package
-RUN ./mvnw -B --settings infra/maven-settings.xml -pl apps/${SERVICE} -am -DskipTests package
+# RUN ./mvnw -B --settings infra/maven-settings.xml -pl apps/${SERVICE} -am -DskipTests package
+RUN mvn -B --settings infra/maven-settings.xml -pl apps/${SERVICE} -am -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
