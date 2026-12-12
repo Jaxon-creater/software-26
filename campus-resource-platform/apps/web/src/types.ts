@@ -94,6 +94,7 @@ export interface User {
   email: string;
   roles: string[];
   active: boolean;
+  readonly canRepair: boolean;
   password?: string;
 }
 export interface Role {

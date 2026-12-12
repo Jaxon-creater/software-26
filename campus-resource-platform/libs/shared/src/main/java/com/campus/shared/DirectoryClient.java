@@ -22,7 +22,8 @@ public class DirectoryClient {
       String name,
       String department,
       Set<String> roles,
-      boolean active) {}
+      boolean active,
+      boolean canRepair) {}
 
   public record Policy(int maxHours, int approvalHours, int repairHours) {}
 

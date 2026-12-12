@@ -83,7 +83,20 @@ public class DirectoryService implements IdentityVerifier {
     }
   }
 
+  public DirectoryClient.User directoryUser(CampusUser u) {
+    var identity = identity(u);
+    return new DirectoryClient.User(
+        u.id,
+        u.username,
+        u.name,
+        u.department,
+        identity.roles(),
+        u.active,
+        identity.can("repair:work"));
+  }
+
   public Map<String, Object> userView(CampusUser u) {
+    var entry = directoryUser(u);
     var map = new LinkedHashMap<String, Object>();
     map.put("id", u.id);
     map.put("username", u.username);
@@ -91,7 +104,8 @@ public class DirectoryService implements IdentityVerifier {
     map.put("department", u.department);
     map.put("email", u.email);
     map.put("active", u.active);
-    map.put("roles", identity(u).roles());
+    map.put("roles", entry.roles());
+    map.put("canRepair", entry.canRepair());
     return map;
   }
 

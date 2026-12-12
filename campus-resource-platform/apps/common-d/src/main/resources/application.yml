@@ -28,6 +28,7 @@ spring:
     properties:
       mail.smtp.auth: ${SMTP_AUTH:false}
       mail.smtp.starttls.enable: ${SMTP_TLS:false}
+      mail.smtp.ssl.enable: ${SMTP_SSL:false}
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
 management:

@@ -147,8 +147,15 @@ public class ReservationService {
     r.cancelReason = reason;
     reservations.save(r);
     event(r.roomId, r.seatId, "M1", r.id, status, reason, actor);
+    boolean noShow = "NO_SHOW".equals(status);
+    String seat = r.roomName + " " + r.seatCode;
     outbox.notification(
-        status + "-" + r.id, r.userId, "预约状态更新", r.roomName + " " + r.seatCode + "：" + reason);
+        status + "-" + r.id,
+        r.userId,
+        noShow ? "未签到，预约已取消并记录一次违约" : "预约状态更新",
+        noShow
+            ? "您在 " + seat + " 的预约开始后 15 分钟内未签到，系统已取消预约、释放座位，并记录一次违约。"
+            : seat + "：" + reason);
   }
 
   @Transactional

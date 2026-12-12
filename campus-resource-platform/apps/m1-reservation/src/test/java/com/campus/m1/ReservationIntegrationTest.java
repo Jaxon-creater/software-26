@@ -144,6 +144,14 @@ class ReservationIntegrationTest {
     assertEquals("NO_SHOW", service.find(r.id).status);
     assertTrue(service.free(1, 1, start, end));
     assertEquals(1, events.findAll().stream().filter(e -> "NO_SHOW".equals(e.action)).count());
+    var notice =
+        jdbc.queryForObject(
+            "select body from outbox_events where event_key=?", String.class, "NO_SHOW-" + r.id);
+    assertTrue(notice.contains("R101 S01"));
+    assertTrue(notice.contains("已取消预约"));
+    assertTrue(notice.contains("释放座位"));
+    assertTrue(notice.contains("记录一次违约"));
+    assertFalse(notice.contains("NO_CHECK_IN"));
   }
 
   @Test
@@ -155,6 +163,10 @@ class ReservationIntegrationTest {
     service.tick();
     assertEquals("CANCELLED", service.find(r.id).status);
     assertEquals("MAINTENANCE", service.find(r.id).cancelReason);
+    var notice =
+        jdbc.queryForObject(
+            "select body from outbox_events where event_key=?", String.class, "CANCELLED-" + r.id);
+    assertFalse(notice.contains("违约"));
   }
 
   @Test

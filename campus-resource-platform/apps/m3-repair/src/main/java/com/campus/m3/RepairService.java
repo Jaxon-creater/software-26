@@ -64,11 +64,7 @@ public class RepairService {
     DomainException.check(Set.of("REPORTED", "ASSIGNED").contains(t.status), 409, "该工单不能重新派单");
     var technician =
         directory.users().stream()
-            .filter(
-                x ->
-                    x.id() == worker
-                        && x.active()
-                        && (x.roles().contains("TECHNICIAN") || x.roles().contains("ADMIN")))
+            .filter(x -> x.id() == worker && x.active() && x.canRepair())
             .findFirst()
             .orElseThrow(() -> new DomainException(400, "请选择维修人员"));
     t.assignedTo = worker;
@@ -115,7 +111,7 @@ public class RepairService {
 
   @Transactional
   public RepairTicket acceptance(String id, boolean pass, int rating, String note) {
-    var u = Auth.user();
+    var u = Auth.require("repair:accept");
     var t = locked(id);
     DomainException.check(u.id() == t.reporterId || u.can("repair:assign"), 403, "仅报修人或指定调度角色可验收");
     DomainException.check("AWAITING_ACCEPTANCE".equals(t.status), 409, "当前不能验收");

@@ -41,9 +41,10 @@ class RepairIntegrationTest {
     when(directory.users())
         .thenReturn(
             List.of(
-                new DirectoryClient.User(2, "worker", "维修员", "计算机学院", Set.of("TECHNICIAN"), true),
                 new DirectoryClient.User(
-                    3, "dispatch", "调度", "计算机学院", Set.of("DISPATCHER"), true)));
+                    2, "worker", "维修员", "计算机学院", Set.of("CUSTOM_WORKER"), true, true),
+                new DirectoryClient.User(
+                    3, "dispatch", "调度", "计算机学院", Set.of("DISPATCHER"), true, false)));
     login(1, Set.of("repair:create"));
   }
 
@@ -75,7 +76,7 @@ class RepairIntegrationTest {
     assertEquals("IN_PROGRESS", service.find(t.id).status);
     service.complete(t.id, "已更换插座");
     assertTrue(service.find(t.id).desiredActive);
-    login(1, Set.of());
+    login(1, Set.of("repair:accept"));
     service.acceptance(t.id, true, 5, "验收通过");
     assertEquals("FINISH_PENDING", service.find(t.id).status);
     service.advance(t.id);
@@ -98,10 +99,37 @@ class RepairIntegrationTest {
     service.start(t.id);
     service.advance(t.id);
     service.complete(t.id, "修好了");
-    login(1, Set.of());
+    login(1, Set.of("repair:accept"));
     service.acceptance(t.id, false, 0, "仍不可用");
     assertEquals("IN_PROGRESS", service.find(t.id).status);
     assertTrue(service.find(t.id).desiredActive);
+  }
+
+  @Test
+  void acceptanceRequiresPermissionAndOwnershipOrDispatchAuthority() {
+    var t = assigned();
+    login(2, Set.of("repair:work"));
+    service.start(t.id);
+    service.advance(t.id);
+    service.complete(t.id, "已修复");
+
+    login(1, Set.of("repair:create"));
+    assertEquals(
+        403,
+        assertThrows(DomainException.class, () -> service.acceptance(t.id, true, 5, "通过")).status);
+    login(3, Set.of("repair:assign"));
+    assertEquals(
+        403,
+        assertThrows(DomainException.class, () -> service.acceptance(t.id, false, 0, "返工")).status);
+    login(9, Set.of("repair:accept"));
+    assertEquals(
+        403,
+        assertThrows(DomainException.class, () -> service.acceptance(t.id, true, 5, "通过")).status);
+    assertEquals("AWAITING_ACCEPTANCE", service.find(t.id).status);
+    assertTrue(service.find(t.id).desiredActive);
+
+    login(3, Set.of("repair:assign", "repair:accept"));
+    assertEquals("FINISH_PENDING", service.acceptance(t.id, true, 5, "代验收通过").status);
   }
 
   @Test
@@ -132,7 +160,17 @@ class RepairIntegrationTest {
         .thenReturn(
             List.of(
                 new DirectoryClient.User(
-                    2, "worker", "维修员", "计算机学院", Set.of("TECHNICIAN"), false)));
+                    2, "worker", "维修员", "计算机学院", Set.of("TECHNICIAN"), false, true)));
+    assertEquals(400, assertThrows(DomainException.class, () -> assigned()).status);
+  }
+
+  @Test
+  void technicianRoleWithoutWorkPermissionCannotReceiveAssignment() {
+    when(directory.users())
+        .thenReturn(
+            List.of(
+                new DirectoryClient.User(
+                    2, "worker", "维修员", "计算机学院", Set.of("TECHNICIAN"), true, false)));
     assertEquals(400, assertThrows(DomainException.class, () -> assigned()).status);
   }
 }

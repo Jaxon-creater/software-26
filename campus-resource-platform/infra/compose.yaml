@@ -27,6 +27,7 @@ x-env: &common-env
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   SMTP_AUTH: ${SMTP_AUTH:-true}
   SMTP_TLS: ${SMTP_TLS:-true}
+  SMTP_SSL: ${SMTP_SSL:-false}
   MAIL_FROM: ${MAIL_FROM:-campus@example.test}
 x-backend: &backend
   restart: unless-stopped

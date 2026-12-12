@@ -50,11 +50,9 @@ async function assign(t: RepairTicket) {
   current.value = t;
   await perform(async () => {
     workers.value = (await api.get<User[]>("/api/users")).filter(
-      (u) =>
-        u.active &&
-        (u.roles.includes("TECHNICIAN") || u.roles.includes("ADMIN")),
+      (u) => u.active && u.canRepair,
     );
-    workerId.value = t.assignedTo;
+    workerId.value = workers.value.find((u) => u.id === t.assignedTo)?.id;
     assigning.value = true;
   });
 }
@@ -258,6 +256,7 @@ onUnmounted(() => clearInterval(timer));
           ><el-button
             v-if="
               row.status === 'AWAITING_ACCEPTANCE' &&
+              auth.can('repair:accept') &&
               (row.reporterId === auth.user?.id || auth.can('repair:assign'))
             "
             type="primary"
@@ -290,7 +289,7 @@ onUnmounted(() => clearInterval(timer));
         :label="`${u.name} (${u.username})`" /></el-select
     ><template #footer
       ><el-button @click="assigning = false">取消</el-button
-      ><el-button type="primary" @click="saveAssign"
+      ><el-button type="primary" :disabled="!workerId" @click="saveAssign"
         >确认派单</el-button
       ></template
     ></el-dialog

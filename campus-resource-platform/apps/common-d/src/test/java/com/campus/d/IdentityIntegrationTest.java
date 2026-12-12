@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(
     properties = {
@@ -47,6 +48,28 @@ class IdentityIntegrationTest {
     u.tokenVersion++;
     users.save(u);
     assertThrows(DomainException.class, () -> service.verify(token));
+  }
+
+  @Test
+  @Transactional
+  void repairEligibilityFollowsEffectivePermissionsInBothDirectories() {
+    var role = new Role();
+    role.id = "CUSTOM_REPAIR";
+    role.label = "自定义维修员";
+    role.permissions = "repair:work";
+    var saved = service.roles().save(role);
+    var user =
+        users.findAll().stream()
+            .filter(u -> u.username.equals("student"))
+            .findFirst()
+            .orElseThrow();
+    user.roles = "STUDENT,CUSTOM_REPAIR";
+    assertTrue(service.directoryUser(user).canRepair());
+    assertEquals(true, service.userView(user).get("canRepair"));
+
+    saved.permissions = "seat:read";
+    assertFalse(service.directoryUser(user).canRepair());
+    assertEquals(false, service.userView(user).get("canRepair"));
   }
 
   @Test

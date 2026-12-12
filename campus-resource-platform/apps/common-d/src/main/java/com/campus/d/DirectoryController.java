@@ -83,12 +83,7 @@ public class DirectoryController {
 
   @GetMapping("/internal/users")
   public List<DirectoryClient.User> directoryUsers() {
-    return service.users().findAll().stream()
-        .map(
-            u ->
-                new DirectoryClient.User(
-                    u.id, u.username, u.name, u.department, service.identity(u).roles(), u.active))
-        .toList();
+    return service.users().findAll().stream().map(service::directoryUser).toList();
   }
 
   @GetMapping("/api/users")
